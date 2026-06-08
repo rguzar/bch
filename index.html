@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en" style="font-family:Arial,Helvetica,sans-serif;">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>BlueChip · CRM Report 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Arial,Helvetica,sans-serif;background:#03193a;color:#fff;min-height:100vh;}
+
+/* ── LOGIN SCREEN ── */
+#loginScreen{
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;background:#03193a;
+  padding:20px;
+}
+.login-card{
+  background:#122542;border-radius:20px;
+  padding:40px 36px 36px;width:100%;max-width:380px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+  text-align:center;
+}
+.login-logo{width:72px;height:auto;margin-bottom:20px;}
+.login-logo-fallback{font-size:22px;font-weight:700;color:#fff;margin-bottom:20px;display:none;}
+.login-title{font-size:18px;font-weight:700;color:#fff;margin-bottom:6px;}
+.login-sub{font-size:13px;color:#D9D9D9;margin-bottom:28px;line-height:1.5;}
+.login-label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#D9D9D9;text-align:left;margin-bottom:8px;}
+.login-input{
+  width:100%;background:#03193a;border:1px solid rgba(255,255,255,.15);
+  border-radius:10px;padding:13px 16px;color:#fff;font-size:15px;
+  outline:none;transition:border-color .2s;font-family:Arial,sans-serif;
+}
+.login-input:focus{border-color:#ff0960;}
+.login-input::placeholder{color:rgba(217,217,217,.4);}
+.login-error{
+  background:rgba(255,9,96,.12);border:1px solid rgba(255,9,96,.3);
+  border-radius:8px;padding:10px 14px;font-size:12px;color:#ff0960;
+  margin-top:14px;display:none;text-align:left;
+}
+.login-btn{
+  display:block;width:100%;margin-top:20px;
+  background:#ff0960;color:#fff;border:none;border-radius:10px;
+  padding:14px;font-size:15px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.05em;cursor:pointer;font-family:Arial,sans-serif;
+  transition:opacity .2s;
+}
+.login-btn:hover{opacity:.88;}
+.login-hint{font-size:11px;color:rgba(217,217,217,.4);margin-top:18px;}
+
+/* ── REPORT (hidden until auth) ── */
+#report{display:none;}
+.page{max-width:920px;margin:0 auto;padding:28px 20px 48px;}
+
+/* Header */
+.rpt-header{display:flex;align-items:center;justify-content:space-between;
+  padding:16px 24px;background:#03193a;border-bottom:1px solid rgba(255,255,255,.08);
+  margin-bottom:24px;border-radius:14px;}
+.rpt-logo{width:71px;height:auto;}
+.rpt-logo-fallback{font-size:20px;font-weight:700;display:none;}
+.rpt-title{font-size:13px;font-weight:700;color:#ff0960;text-transform:uppercase;letter-spacing:.06em;text-align:right;}
+.rpt-sub{font-size:11px;color:#D9D9D9;margin-top:3px;text-align:right;}
+.logout-btn{background:transparent;border:1px solid rgba(255,255,255,.15);color:#D9D9D9;
+  border-radius:8px;padding:6px 14px;font-size:11px;cursor:pointer;font-family:Arial,sans-serif;
+  margin-left:16px;transition:border-color .2s;}
+.logout-btn:hover{border-color:#ff0960;color:#ff0960;}
+
+/* Sections */
+.section-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;
+  color:#D9D9D9;margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+.section-label::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.1);}
+.section-wrap{margin-bottom:28px;}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+@media(max-width:640px){.kpi-grid{grid-template-columns:1fr 1fr;}}
+.kpi{background:#122542;border-radius:14px;padding:16px 18px;position:relative;overflow:hidden;}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--c,#ff0960);border-radius:14px 14px 0 0;}
+.kpi.blue::after{--c:#4a90d9;}.kpi.green::after{--c:#22c55e;}
+.kpi.amber::after{--c:#f59e0b;}.kpi.purple::after{--c:#a78bfa;}
+.kpi-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#D9D9D9;margin-bottom:8px;}
+.kpi-value{font-size:24px;font-weight:700;color:#fff;letter-spacing:-.5px;line-height:1;}
+.kpi-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:700;margin-top:6px;padding:3px 8px;border-radius:6px;}
+.kpi-badge.pos{background:rgba(34,197,94,.15);color:#22c55e;}
+.kpi-badge.neg{background:rgba(255,9,96,.15);color:#ff0960;}
+.kpi-badge.neu{background:rgba(217,217,217,.1);color:#D9D9D9;}
+.kpi-desc{font-size:10px;color:rgba(217,217,217,.6);margin-top:4px;}
+
+/* Charts */
+.charts-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:680px){.charts-2{grid-template-columns:1fr;}}
+.card{background:#122542;border-radius:14px;padding:20px 22px;}
+.card-title{font-size:13px;font-weight:700;color:#fff;margin-bottom:3px;}
+.card-sub{font-size:11px;color:#D9D9D9;margin-bottom:16px;}
+.chart-wrap{position:relative;height:220px;}
+
+/* Retention bars */
+.ret-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.ret-month{width:40px;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;}
+.ret-track{flex:1;background:rgba(255,255,255,.07);border-radius:6px;height:26px;overflow:hidden;}
+.ret-fill{height:100%;border-radius:6px;display:flex;align-items:center;padding:0 10px;font-size:11px;font-weight:700;color:#fff;}
+.ret-meta{width:80px;text-align:right;flex-shrink:0;}
+.ret-total{font-size:12px;font-weight:700;color:#fff;}
+.ret-of{font-size:10px;color:#D9D9D9;}
+
+/* Table */
+.table-card{background:#122542;border-radius:14px;overflow:hidden;overflow-x:auto;}
+.table-head-bar{padding:16px 20px 14px;border-bottom:1px solid rgba(255,255,255,.07);}
+.table-head-bar .tbl-title{font-size:13px;font-weight:700;color:#fff;}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:rgba(3,25,58,.6);}
+th{padding:9px 14px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+   color:#D9D9D9;text-align:right;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap;}
+th:first-child{text-align:left;}
+td{padding:10px 14px;text-align:right;border-bottom:1px solid rgba(255,255,255,.05);color:#D9D9D9;font-size:12px;}
+td:first-child{text-align:left;font-weight:700;color:#fff;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:rgba(255,255,255,.03);}
+.tag{display:inline-block;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;}
+.tag-rose{background:rgba(255,9,96,.15);color:#ff0960;border:1px solid rgba(255,9,96,.25);}
+.tag-green{background:rgba(34,197,94,.12);color:#22c55e;}
+.tag-amber{background:rgba(245,158,11,.12);color:#f59e0b;}
+.v-up{color:#22c55e;}.v-dn{color:#ff0960;}.v-neu{color:#D9D9D9;}
+
+/* Insights */
+.insights-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+@media(max-width:680px){.insights-grid{grid-template-columns:1fr;}}
+.ins-card{background:#122542;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:8px;}
+.ins-card.risk{border-left:3px solid #ff0960;}
+.ins-card.oppor{border-left:3px solid #22c55e;}
+.ins-card.action{border-left:3px solid #f59e0b;}
+.ins-icon{font-size:20px;}
+.ins-tag{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#D9D9D9;}
+.ins-title{font-size:12px;font-weight:700;color:#fff;}
+.ins-body{font-size:11px;color:#D9D9D9;line-height:1.6;}
+.ins-cta{font-size:11px;font-weight:700;color:#ff0960;margin-top:4px;}
+
+/* ── COMMENTS ── */
+.comments-card{background:#122542;border-radius:14px;padding:22px 24px;}
+.comments-title{font-size:13px;font-weight:700;color:#fff;margin-bottom:4px;}
+.comments-sub{font-size:11px;color:#D9D9D9;margin-bottom:20px;}
+.comment-form{display:flex;gap:10px;margin-bottom:20px;}
+.comment-name{
+  width:140px;flex-shrink:0;background:#03193a;border:1px solid rgba(255,255,255,.15);
+  border-radius:8px;padding:10px 12px;color:#fff;font-size:13px;
+  outline:none;font-family:Arial,sans-serif;
+}
+.comment-name:focus{border-color:#ff0960;}
+.comment-name::placeholder{color:rgba(217,217,217,.35);}
+.comment-text{
+  flex:1;background:#03193a;border:1px solid rgba(255,255,255,.15);
+  border-radius:8px;padding:10px 12px;color:#fff;font-size:13px;
+  outline:none;font-family:Arial,sans-serif;resize:none;height:44px;
+}
+.comment-text:focus{border-color:#ff0960;}
+.comment-text::placeholder{color:rgba(217,217,217,.35);}
+.comment-submit{
+  background:#ff0960;color:#fff;border:none;border-radius:8px;
+  padding:0 18px;font-size:13px;font-weight:700;cursor:pointer;
+  font-family:Arial,sans-serif;flex-shrink:0;
+}
+.comment-submit:hover{opacity:.85;}
+.comment-list{display:flex;flex-direction:column;gap:12px;}
+.comment-item{
+  background:rgba(3,25,58,.5);border-radius:10px;
+  padding:12px 14px;position:relative;
+}
+.comment-header{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.comment-avatar{
+  width:28px;height:28px;border-radius:50%;background:#ff0960;
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:#fff;flex-shrink:0;
+}
+.comment-author{font-size:12px;font-weight:700;color:#fff;}
+.comment-time{font-size:10px;color:rgba(217,217,217,.5);margin-left:auto;}
+.comment-body{font-size:12px;color:#D9D9D9;line-height:1.6;}
+.comment-delete{
+  position:absolute;top:10px;right:10px;background:transparent;border:none;
+  color:rgba(217,217,217,.3);cursor:pointer;font-size:14px;line-height:1;
+  padding:2px 5px;border-radius:4px;
+}
+.comment-delete:hover{color:#ff0960;background:rgba(255,9,96,.1);}
+.no-comments{font-size:12px;color:rgba(217,217,217,.4);text-align:center;padding:16px 0;}
+
+/* Footer */
+.footer-wrap{margin-top:32px;border-top:1px solid rgba(255,255,255,.08);padding-top:20px;text-align:center;}
+.footer-links a{color:#D9D9D9;text-decoration:none;font-size:13px;margin:0 10px;}
+.footer-links a:hover{color:#ff0960;}
+.footer-sep{display:inline-block;width:1px;height:14px;background:rgba(217,217,217,.3);vertical-align:middle;margin:0 2px;}
+.footer-copy{font-size:12px;color:rgba(217,217,217,.5);margin-top:12px;}
+
+/* Note */
+.note-bar{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);border-radius:10px;
+  padding:10px 16px;font-size:11px;color:#D9D9D9;margin-bottom:20px;display:flex;align-items:center;gap:8px;}
+.note-bar strong{color:#f59e0b;}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════ LOGIN SCREEN ══════════════════════════════ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <img
+      class="login-logo"
+      src="http://cdn.mcauto-images-production.sendgrid.net/cc6b5bbbf98bcc59/52d3e19b-ff7e-4d75-b96d-bbad25bb984b/152x118.png"
+      alt="BlueChip"
+      onerror="this.style.display='none';document.getElementById('loginLogoFallback').style.display='block';"
+    />
+    <div id="loginLogoFallback" class="login-logo-fallback">🔵 BlueChip</div>
+    <div class="login-title">CRM Player Report 2026</div>
+    <div class="login-sub">This report is restricted.<br>Enter the team password to continue.</div>
+    <label class="login-label" for="pwdInput">Password</label>
+    <input
+      id="pwdInput"
+      type="password"
+      class="login-input"
+      placeholder="Enter password"
+      autocomplete="current-password"
+    />
+    <div id="loginError" class="login-error">Incorrect password. Please try again.</div>
+    <button class="login-btn" onclick="checkPassword()">Access Report</button>
+    <div class="login-hint">Contact your CRM team lead if you need access.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ REPORT ══════════════════════════════ -->
+<div id="report">
+<div class="page">
+
+  <!-- Header -->
+  <div class="rpt-header">
+    <img class="rpt-logo"
+      src="http://cdn.mcauto-images-production.sendgrid.net/cc6b5bbbf98bcc59/52d3e19b-ff7e-4d75-b96d-bbad25bb984b/152x118.png"
+      alt="BlueChip"
+      onerror="this.style.display='none';document.getElementById('rptLogoFallback').style.display='block';"
+    />
+    <div id="rptLogoFallback" class="rpt-logo-fallback">🔵 BlueChip</div>
+    <div style="display:flex;align-items:center;">
+      <div>
+        <div class="rpt-title">CRM Player Report</div>
+        <div class="rpt-sub">Monthly Activity · Jan–Jun 2026 · Generated Jun 8, 2026</div>
+      </div>
+      <button class="logout-btn" onclick="logout()">Lock report</button>
+    </div>
+  </div>
+
+  <!-- Note -->
+  <div class="note-bar">
+    <strong>⚠ Note:</strong>
+    Built from <code>raw_bets</code> data. Registration &amp; deposit tables require additional API permissions. GGR = cash bets − cash wins.
+  </div>
+
+  <!-- KPIs -->
+  <div class="section-wrap">
+    <div class="section-label">Key Performance Indicators</div>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Peak Active Players</div>
+        <div class="kpi-value">9,757</div>
+        <span class="kpi-badge neg">▼ −41.5% by May</span>
+        <div class="kpi-desc">February 2026 peak</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-label">GGR per Player</div>
+        <div class="kpi-value">$131.6</div>
+        <span class="kpi-badge pos">▲ +156% Jan→May</span>
+        <div class="kpi-desc">High-value players staying</div>
+      </div>
+      <div class="kpi amber">
+        <div class="kpi-label">Best Retention</div>
+        <div class="kpi-value">52.8%</div>
+        <span class="kpi-badge neu">April 2026</span>
+        <div class="kpi-desc">4,560 players returned</div>
+      </div>
+      <div class="kpi purple">
+        <div class="kpi-label">Total Cash GGR</div>
+        <div class="kpi-value">$3.49M</div>
+        <span class="kpi-badge neu">Jan–Jun 2026</span>
+        <div class="kpi-desc">Avg margin 4.22%</div>
+      </div>
+      <div class="kpi blue">
+        <div class="kpi-label">Wagered / Player</div>
+        <div class="kpi-value">$2,524</div>
+        <span class="kpi-badge pos">▲ +33% vs Jan</span>
+        <div class="kpi-desc">April peak engagement</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">May Churn Rate</div>
+        <div class="kpi-value">61.4%</div>
+        <span class="kpi-badge neg">▼ Critical</span>
+        <div class="kpi-desc">Jun trending 70.9%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Acquisition & Retention -->
+  <div class="section-wrap">
+    <div class="section-label">Acquisition &amp; Retention</div>
+    <div class="charts-2">
+      <div class="card">
+        <div class="card-title">New vs Returning Players</div>
+        <div class="card-sub">Monthly split — Feb–Jun</div>
+        <div class="chart-wrap"><canvas id="cAcq"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Month-over-Month Retention</div>
+        <div class="card-sub">Share of prior month's players who returned</div>
+        <div style="margin-top:8px;" id="retBars"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Engagement & Revenue -->
+  <div class="section-wrap">
+    <div class="section-label">Engagement &amp; Revenue</div>
+    <div class="charts-2">
+      <div class="card">
+        <div class="card-title">Active Players &amp; Total Bets</div>
+        <div class="card-sub">Volume trend across the year</div>
+        <div class="chart-wrap"><canvas id="cVolume"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Cash GGR &amp; Margin %</div>
+        <div class="card-sub">Revenue efficiency improving as base shrinks</div>
+        <div class="chart-wrap"><canvas id="cGGR"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="section-wrap">
+    <div class="section-label">Detailed Monthly Breakdown</div>
+    <div class="table-card">
+      <div class="table-head-bar"><span class="tbl-title">BlueChip (BCH) · Player Activity · January–June 2026</span></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Month</th><th>Active</th><th>New</th><th>Returning</th>
+            <th>Retention</th><th>Churn</th><th>Bets</th><th>Bets/Player</th>
+            <th>Wagered ($)</th><th>W/Player</th><th>Cash GGR ($)</th><th>Margin</th><th>GGR/Player</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>January</td><td>9,527</td><td>—</td><td>—</td><td class="v-neu">—</td><td class="v-neu">—</td><td>10,293,110</td><td>1,080</td><td>20,219,141</td><td>$2,122</td><td>489,981</td><td class="v-neu">2.81%</td><td>$51</td></tr>
+          <tr><td>February</td><td>9,757</td><td>5,822</td><td>3,935</td><td class="v-neu">41.3% <span class="tag tag-rose">Low</span></td><td class="v-dn">58.7%</td><td>10,046,466</td><td>1,030</td><td>18,473,884</td><td>$1,894</td><td>734,161</td><td class="v-up">4.58%</td><td>$75</td></tr>
+          <tr><td>March</td><td>8,633</td><td>4,025</td><td>4,608</td><td class="v-up">47.2% <span class="tag tag-green">↑</span></td><td class="v-dn">52.8%</td><td>10,826,647</td><td>1,254</td><td>19,371,448</td><td>$2,244</td><td>619,543</td><td class="v-neu">3.74%</td><td>$72</td></tr>
+          <tr><td>April</td><td>7,274</td><td>2,714</td><td>4,560</td><td class="v-up">52.8% <span class="tag tag-green">Best</span></td><td class="v-neu">47.2%</td><td>9,885,818</td><td>1,359</td><td>18,362,531</td><td>$2,524</td><td>808,921</td><td class="v-up">4.98%</td><td>$111</td></tr>
+          <tr><td>May</td><td>5,708</td><td>2,936</td><td>2,772</td><td class="v-dn">38.1% <span class="tag tag-rose">↓</span></td><td class="v-dn">61.4%</td><td>7,965,153</td><td>1,395</td><td>14,086,819</td><td>$2,468</td><td>751,261</td><td class="v-up">5.86%</td><td>$132</td></tr>
+          <tr><td>June <span class="tag tag-amber">Partial</span></td><td>2,348</td><td>686</td><td>1,662</td><td class="v-dn">29.1%</td><td class="v-dn">70.9%</td><td>1,382,512</td><td>589</td><td>2,912,717</td><td>$1,240</td><td>90,161</td><td class="v-neu">3.36%</td><td>$38*</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Insights -->
+  <div class="section-wrap">
+    <div class="section-label">CRM Insights &amp; Recommended Actions</div>
+    <div class="insights-grid">
+      <div class="ins-card risk"><div class="ins-icon">⚠️</div><div class="ins-tag">Risk · Churn</div><div class="ins-title">Retention is getting worse</div><div class="ins-body">Dropped from 52.8% in April to 38.1% in May. June trending at 70.9% — the worst this year.</div><div class="ins-cta">→ Win-back campaign for players inactive since April.</div></div>
+      <div class="ins-card oppor"><div class="ins-icon">📈</div><div class="ins-tag">Opportunity · Revenue</div><div class="ins-title">High-value players are staying</div><div class="ins-body">GGR/player grew from $51 in January to $132 in May — a 156% increase. Remaining base is highly engaged.</div><div class="ins-cta">→ Build a VIP tier for top 20% by GGR.</div></div>
+      <div class="ins-card action"><div class="ins-icon">🎯</div><div class="ins-tag">Action · Acquisition</div><div class="ins-title">New player inflow is slowing</div><div class="ins-body">New players fell from 5,822 in Feb to 2,714 in April. May had a small bounce but June is trending very low.</div><div class="ins-cta">→ Scale the Feb acquisition channel.</div></div>
+      <div class="ins-card action"><div class="ins-icon">🔁</div><div class="ins-tag">Action · Engagement</div><div class="ins-title">Bets per player is rising</div><div class="ins-body">Up from 1,030 in February to 1,395 in May. Active players are betting more — ideal time for gamification.</div><div class="ins-cta">→ Launch a Monthly Bet Challenge with free spins reward.</div></div>
+      <div class="ins-card risk"><div class="ins-icon">📉</div><div class="ins-tag">Risk · Volume</div><div class="ins-title">Total wagering dropping fast</div><div class="ins-body">From $20.2M in January to $14.1M in May (−30%). GGR could fall below $500K/month by August.</div><div class="ins-cta">→ Set ≥6,000 active players/month as a CRM KPI.</div></div>
+      <div class="ins-card oppor"><div class="ins-icon">💡</div><div class="ins-tag">Opportunity · Margin</div><div class="ins-title">GGR margin improving steadily</div><div class="ins-body">Cash GGR margin grew from 2.81% to 5.86% in May — best of the year. Signals a better game mix.</div><div class="ins-cta">→ Promote top-performing games to the wider active base.</div></div>
+    </div>
+  </div>
+
+  <!-- ── COMMENTS ── -->
+  <div class="section-wrap">
+    <div class="section-label">Team Comments</div>
+    <div class="comments-card">
+      <div class="comments-title">Comments &amp; Notes</div>
+      <div class="comments-sub">Leave feedback or action notes for the team. Comments are saved in this browser.</div>
+      <div class="comment-form">
+        <input id="commentName" class="comment-name" type="text" placeholder="Your name" maxlength="30"/>
+        <textarea id="commentText" class="comment-text" placeholder="Add a comment or note…" rows="1"></textarea>
+        <button class="comment-submit" onclick="addComment()">Post</button>
+      </div>
+      <div id="commentList" class="comment-list"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer-wrap">
+    <div class="footer-links">
+      <a href="#">General T&amp;C</a>
+      <span class="footer-sep"></span>
+      <a href="#">Casino Bonus T&amp;C</a>
+      <span class="footer-sep"></span>
+      <a href="#">Privacy Policy</a>
+    </div>
+    <div class="footer-copy">
+      © 2026 BlueChip. All rights reserved. &nbsp;|&nbsp;
+      Operated by MRB Solutions LTD, Costa Rica &nbsp;|&nbsp;
+      Source: Atlas PAM · raw_bets · BCH
+    </div>
+  </div>
+
+</div><!-- /page -->
+</div><!-- /report -->
+
+<script>
+/* ══ PASSWORD AUTH ══ */
+const HASH = '10e120c5f6af80f6c8c8df06fba87aa85683ee4a811797528cdcdecd243029e6';
+
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function checkPassword() {
+  const val = document.getElementById('pwdInput').value;
+  const hash = await sha256(val);
+  if (hash === HASH) {
+    sessionStorage.setItem('bch_auth', '1');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('report').style.display = 'block';
+    initCharts();
+    renderComments();
+  } else {
+    const err = document.getElementById('loginError');
+    err.style.display = 'block';
+    document.getElementById('pwdInput').value = '';
+    document.getElementById('pwdInput').focus();
+    setTimeout(() => err.style.display = 'none', 3000);
+  }
+}
+
+function logout() {
+  sessionStorage.removeItem('bch_auth');
+  document.getElementById('report').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('pwdInput').value = '';
+}
+
+document.getElementById('pwdInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkPassword();
+});
+
+if (sessionStorage.getItem('bch_auth') === '1') {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('report').style.display = 'block';
+  document.addEventListener('DOMContentLoaded', () => { initCharts(); renderComments(); });
+}
+
+/* ══ CHARTS ══ */
+let chartsInitialized = false;
+function initCharts() {
+  if (chartsInitialized) return;
+  chartsInitialized = true;
+
+  const months  = ['Jan','Feb','Mar','Apr','May','Jun*'];
+  const rose    = '#ff0960', green = '#22c55e', amber = '#f59e0b';
+  const purple  = '#a78bfa', cyan  = '#22d3ee', grey  = '#D9D9D9';
+  const gridCol = 'rgba(255,255,255,0.06)', tickCol = '#D9D9D9';
+
+  Chart.defaults.color = grey;
+  Chart.defaults.font.family = 'Arial,Helvetica,sans-serif';
+
+  const tip = { backgroundColor:'#03193a', borderColor:'rgba(255,255,255,.15)', borderWidth:1, titleColor:'#fff', bodyColor:grey, padding:10 };
+  const xA = { ticks:{color:tickCol,font:{size:11}}, grid:{color:gridCol} };
+  const yA = (l) => ({ ticks:{color:tickCol,font:{size:11}}, grid:{color:gridCol}, beginAtZero:true, title:l?{display:true,text:l,color:tickCol,font:{size:10}}:undefined });
+  const y2A = (l,c) => ({ position:'right', ticks:{color:c,font:{size:11}}, grid:{drawOnChartArea:false}, title:{display:true,text:l,color:c,font:{size:10}} });
+
+  new Chart('cAcq', { type:'bar', data:{ labels:months, datasets:[
+    { label:'New Players',       data:[null,5822,4025,2714,2936,686],  backgroundColor:rose, borderRadius:4, stack:'s' },
+    { label:'Returning Players', data:[null,3935,4608,4560,2772,1662], backgroundColor:'rgba(74,144,217,0.85)', borderRadius:4, stack:'s' }
+  ]}, options:{ responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{labels:{color:grey,boxWidth:10,padding:12}}, tooltip:tip },
+    scales:{ x:{...xA,stacked:true}, y:{...yA('players'),stacked:true} }
+  }});
+
+  new Chart('cVolume', { type:'bar', data:{ labels:months, datasets:[
+    { label:'Active Players', data:[9527,9757,8633,7274,5708,2348], backgroundColor:'rgba(255,9,96,0.7)', borderRadius:5, yAxisID:'y' },
+    { type:'line', label:'Bets (M)', data:[10.29,10.05,10.83,9.89,7.97,1.38], borderColor:cyan, backgroundColor:'transparent', pointBackgroundColor:cyan, tension:.35, borderWidth:2, pointRadius:4, yAxisID:'y2' }
+  ]}, options:{ responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{labels:{color:grey,boxWidth:10,padding:12}}, tooltip:tip },
+    scales:{ x:xA, y:yA('players'), y2:y2A('bets M',cyan) }
+  }});
+
+  new Chart('cGGR', { type:'bar', data:{ labels:months, datasets:[
+    { label:'Cash GGR ($)', data:[489981,734161,619543,808921,751261,90161], backgroundColor:'rgba(167,139,250,.8)', borderRadius:5, yAxisID:'y' },
+    { type:'line', label:'GGR Margin %', data:[2.81,4.58,3.74,4.98,5.86,3.36], borderColor:amber, backgroundColor:'transparent', pointBackgroundColor:amber, tension:.35, borderWidth:2, pointRadius:4, yAxisID:'y2' }
+  ]}, options:{ responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{labels:{color:grey,boxWidth:10,padding:12}}, tooltip:tip },
+    scales:{ x:xA, y:yA('$'), y2:y2A('%',amber) }
+  }});
+
+  /* retention bars */
+  const retData = [
+    {m:'Feb',rate:41.3,ret:3935,prev:9527,c:'#f59e0b'},
+    {m:'Mar',rate:47.2,ret:4608,prev:9757,c:'#f59e0b'},
+    {m:'Apr',rate:52.8,ret:4560,prev:8633,c:'#22c55e'},
+    {m:'May',rate:38.1,ret:2772,prev:7274,c:'#ff0960'},
+    {m:'Jun',rate:29.1,ret:1662,prev:5708,c:'#ff0960'},
+  ];
+  const barsEl = document.getElementById('retBars');
+  retData.forEach(d => {
+    barsEl.innerHTML += `<div class="ret-row">
+      <div class="ret-month">${d.m}</div>
+      <div class="ret-track"><div class="ret-fill" style="width:${d.rate}%;background:${d.c};">${d.rate >= 35 ? d.rate+'%':''}</div></div>
+      <div class="ret-meta"><div class="ret-total">${d.ret.toLocaleString()}</div><div class="ret-of">/ ${d.prev.toLocaleString()}</div></div>
+    </div>`;
+  });
+}
+
+/* ══ COMMENTS ══ */
+const STORE_KEY = 'bch_crm_comments';
+
+function getComments() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveComments(arr) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(arr));
+}
+
+function renderComments() {
+  const list = document.getElementById('commentList');
+  const comments = getComments();
+  if (!comments.length) {
+    list.innerHTML = '<div class="no-comments">No comments yet. Be the first to leave a note.</div>';
+    return;
+  }
+  list.innerHTML = comments.map((c, i) => `
+    <div class="comment-item">
+      <div class="comment-header">
+        <div class="comment-avatar">${c.name.charAt(0).toUpperCase()}</div>
+        <span class="comment-author">${escHtml(c.name)}</span>
+        <span class="comment-time">${c.time}</span>
+      </div>
+      <div class="comment-body">${escHtml(c.text)}</div>
+      <button class="comment-delete" onclick="deleteComment(${i})" title="Delete">✕</button>
+    </div>`).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function addComment() {
+  const name = document.getElementById('commentName').value.trim();
+  const text = document.getElementById('commentText').value.trim();
+  if (!name || !text) return;
+  const comments = getComments();
+  const now = new Date();
+  comments.push({
+    name,
+    text,
+    time: now.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}) + ' ' +
+          now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})
+  });
+  saveComments(comments);
+  document.getElementById('commentText').value = '';
+  renderComments();
+}
+
+function deleteComment(i) {
+  const comments = getComments();
+  comments.splice(i, 1);
+  saveComments(comments);
+  renderComments();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (sessionStorage.getItem('bch_auth') === '1') {
+    initCharts(); renderComments();
+  }
+});
+</script>
+</body>
+</html>
